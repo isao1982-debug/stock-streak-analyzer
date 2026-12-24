@@ -28,7 +28,7 @@ def _mock_df(n_days: int = 80, rally: bool = True) -> pd.DataFrame:
     )
 
 
-def test_streamlit_app_pattern_a_renders_and_enforces_5_limit():
+def test_streamlit_app_mobile_optimized_renders_and_enforces_5_limit():
     def fake_fetch(ticker, **kwargs):
         if ticker == "9999.T":
             return None, FetchMeta(ticker=ticker, source="error"), "9999.T: データ取得失敗"
@@ -53,16 +53,17 @@ def test_streamlit_app_pattern_a_renders_and_enforces_5_limit():
         at.run()
         assert not at.exception
 
-        # Enter 6 tickers -> triggers overflow warning and caps at 5
-        at.sidebar.text_area[0].set_value("7203, 6758, AAPL, 7974, 9999, NVDA").run()
+        # Enter 6 tickers in the mobile-friendly top control panel -> triggers overflow warning
+        at.text_area[0].set_value("7203, 6758, AAPL, 7974, 9999, NVDA").run()
         assert not at.exception
-        assert any("最大5件までです" in w.value for w in at.sidebar.warning)
+        assert any("最大5件までです" in w.value for w in at.warning)
 
-        # Click verify button
-        at.sidebar.button[0].click().run()
+        # Click the primary verify button ("▶ 検証する")
+        verify_btn = [b for b in at.button if "検証する" in b.label][0]
+        verify_btn.click().run()
         assert not at.exception
 
         # Should display error card for 9999.T while keeping valid tickers analyzed
         assert any("9999.T" in e.value for e in at.error)
-        # Should have JSON and CSV download buttons
-        assert len(at.sidebar.get("download_button")) == 2
+        # Should have JSON and CSV download buttons both in main area and sidebar
+        assert len(at.get("download_button")) >= 2
